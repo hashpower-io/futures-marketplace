@@ -42,7 +42,7 @@ notifications_service = {
   create                     = true
   protect                    = false
   ntf_imagetag               = "dev-latest"
-  ntf_ghcr_repo              = "ghcr.io/lumerin-protocol/futures-notifications"
+  ntf_ghcr_repo              = "ghcr.io/hashpower-io/futures-notifications"
   svc_name                   = "futures-notifications"
   cnt_name                   = "futures-notifications"
   cnt_port                   = 3000
@@ -149,7 +149,7 @@ default_tags = {
   CostCenter      = null
   Compliance      = null
   Classification  = null
-  Repository      = "https://github.com/Lumerin-protocol/futures-marketplace.git//bedrock/02-dev"
+  Repository      = "https://github.com/hashpower-io/futures-marketplace.git//.bedrock/02-dev"
   ManagedBy       = "Terraform"
 }
 

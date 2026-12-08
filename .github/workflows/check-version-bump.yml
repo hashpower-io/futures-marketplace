@@ -6,13 +6,16 @@ on:
       - "contracts/contracts/HashPowerFutures.sol"
       - ".github/workflows/check-version-bump.yml"
 
+permissions:
+  contents: read
+
 jobs:
   check-version-bump:
     name: Require HashPowerFutures VERSION bump
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 

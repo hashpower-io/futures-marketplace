@@ -1,2 +1,2 @@
 # Production env must be reviewed by maintainers.
-/config/prd.env @Lumerin-protocol/lumerin-maintainers
+/config/prd.env @hashpower-io/maintainers
