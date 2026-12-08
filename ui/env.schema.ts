@@ -11,8 +11,7 @@ export const EnvSchema = Type.Object({
   REACT_APP_ETHERSCAN_URL: Type.String({ format: "uri", default: "https://sepolia.basescan.org" }),
   REACT_APP_FUTURES_DOCS_URL: Type.String({
     format: "uri",
-    default:
-      "https://gitbook.lumerin.io/lumerin-hashpower-marketplace/lumerin-futures/02.contract-specifications",
+    default: "https://gitbook.hashpower.io/",
   }),
   REACT_APP_FUTURES_HIGH_PRICE_PERCENTAGE: Type.Integer({ minimum: 0, maximum: 300, default: 50 }),
   REACT_APP_FUTURES_TOKEN_ADDRESS: TypeEthAddress(),
@@ -22,6 +21,9 @@ export const EnvSchema = Type.Object({
   REACT_APP_MULTICALL_ADDRESS: Type.Optional(TypeEthAddress()),
   REACT_APP_PAYMENT_SLIPPAGE_PERCENT: Type.Integer({ minimum: 0, maximum: 100, default: 1 }),
   REACT_APP_PERPS_TOKEN_ADDRESS: TypeEthAddress(),
+  // Serves the portfolio page from bundled fixtures instead of the chain and
+  // indexers, for design review while production has little history. Off by default.
+  REACT_APP_PORTFOLIO_MOCK: Type.Boolean({ default: false }),
   REACT_APP_READ_ONLY_ETH_NODE_URL: Type.String({ format: "uri" }),
   REACT_APP_SUBGRAPH_FUTURES_URL: Type.String({ format: "uri" }),
   REACT_APP_SUBGRAPH_ORACLES_URL: Type.String({ format: "uri" }),
