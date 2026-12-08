@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lumerin-protocol/futures-marketplace.git",
+    "url": "git+https://github.com/hashpower-io/futures-marketplace.git",
     "directory": "futures-abi"
   },
   "keywords": ["hashpower", "futures", "hashprice", "abi", "base", "viem"],
