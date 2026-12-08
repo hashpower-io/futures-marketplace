@@ -4,7 +4,7 @@ Terraform/Terragrunt infrastructure for deploying Lumerin Futures Marketplace se
 
 ## Overview
 
-This `.bedrock` directory contains the infrastructure code for the Lumerin Futures Marketplace platform. The infrastructure is co-located with the application code in the [futures-marketplace](https://github.com/lumerin-protocol/futures-marketplace) repository.
+This `.bedrock` directory contains the infrastructure code for the Lumerin Futures Marketplace platform. The infrastructure is co-located with the application code in the [futures-marketplace](https://github.com/hashpower-io/futures-marketplace) repository.
 
 This provides:
 - Infrastructure as Code alongside application code and CI/CD pipeline in a single repository
@@ -15,7 +15,7 @@ This provides:
 
 The deployment architecture consists of:
 
-- **Source Code & Infrastructure**: GitHub repository (`lumerin-protocol/futures-marketplace`)
+- **Source Code & Infrastructure**: GitHub repository (`hashpower-io/futures-marketplace`)
 - **Container Registry**: GitHub Container Registry (GHCR)
 - **Infrastructure**: Terraform/Terragrunt (this `.bedrock/` directory)
 - **Deployment**: GitHub Actions with AWS OIDC authentication
@@ -94,7 +94,7 @@ AWS ECS: Rolling Deployment with Circuit Breaker
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/lumerin-protocol/futures-marketplace.git
+   git clone https://github.com/hashpower-io/futures-marketplace.git
    cd futures-marketplace/.bedrock
    ```
 
@@ -476,7 +476,7 @@ terragrunt destroy
 ## Support
 
 For issues related to:
-- **Infrastructure or Application Code**: Create issue in [futures-marketplace](https://github.com/lumerin-protocol/futures-marketplace)
+- **Infrastructure or Application Code**: Create issue in [futures-marketplace](https://github.com/hashpower-io/futures-marketplace)
 - **Deployment Issues**: Check GitHub Actions logs and ECS service events
 
 ## Contributing
