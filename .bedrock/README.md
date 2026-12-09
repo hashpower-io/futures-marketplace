@@ -43,11 +43,9 @@ The Futures Marketplace consists of four main services:
 - Hosted on S3 with CloudFront CDN
 - SPA routing with custom error pages
 
-### 2. Market Maker Service (ECS Fargate)
-- Automated trading bot for liquidity provision
-- Runs as a singleton task (only one instance active)
-- Connects to blockchain via ETH node
-- Uses subgraph for market data
+### 2. Market Maker (deployed from hpdx-market-maker)
+- The market maker is deployed from [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker) as an ECS Fargate service (`svc-hpdx-mm-<dev|lmn>`), with images in that env's ECR repository (`hpdx-mm-<dev|lmn>`)
+- The market maker Lambda in this repo (`10_market_maker_lambda.tf`) is legacy and disabled (`market_maker.create = false`) in dev and lmn
 
 ### 3. Notifications Service (ECS Fargate + RDS)
 - Telegram bot for user notifications
@@ -166,12 +164,10 @@ Shared Fargate cluster for all services:
   - `futures.{env}.lumerin.io` (website)
   - `s3futures.{env}.lumerin.io` (origin alias)
 
-### Market Maker Service
+### Market Maker
 
-- **ECS Service**: Fargate task with singleton deployment
-- **Security Group**: HTTPS/HTTP egress for API calls
-- **Environment Variables**: Subgraph URLs, trading parameters
-- **Secrets**: Private key and ETH node URL from Secrets Manager
+- **Current**: ECS Fargate service from [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker), with its own Terraform in that repo's `.bedrock/` and images in ECR
+- **Legacy here**: Lambda resources in `10_market_maker_lambda.tf`, created only when `market_maker.create = true` (currently `false` in dev and lmn)
 
 ### Notifications Service
 
@@ -211,10 +207,11 @@ Comprehensive monitoring with 14+ component alarms organized by service:
 - `futures-ui-4xx-errors`: CloudFront 4xx error rate
 - `futures-ui-unreachable`: Route53 health check failing
 
-#### Market Maker Alarms (3)
-- `market-maker-cpu-high`: CPU utilization percentage
-- `market-maker-memory-high`: Memory utilization percentage
-- `market-maker-running-tasks`: No tasks running
+#### Market Maker Lambda Alarms (4, legacy, only when `market_maker.create = true`)
+- `market-maker-errors`: Lambda errors
+- `market-maker-duration`: Lambda duration high
+- `market-maker-throttles`: Lambda throttled
+- `market-maker-insufficient-funds`: low ETH or USDC balance
 
 #### Notifications ECS Alarms (3)
 - `notifications-cpu-high`: CPU utilization percentage
@@ -268,19 +265,14 @@ ecs_cluster = {
   protect = false
 }
 
-# Market Maker
+# Market Maker (legacy Lambda in this repo; currently disabled)
+# The market maker is deployed from hashpower-io/hpdx-market-maker (ECS Fargate, ECR images).
 market_maker = {
-  create           = true
-  mm_imagetag      = "auto"  # or "v0.1.0-dev" to pin
-  mm_ghcr_repo     = "ghcr.io/hashpower-io/market-maker"
-  task_cpu         = 256
-  task_ram         = 512
-  task_worker_qty  = 1
-  float_amount     = 300000000
-  spread_amount    = 10000
-  grid_levels      = 5
-  loop_interval_ms = 15000
-  # ... additional config
+  create                      = false
+  timeout                     = 60
+  memory_size                 = 1024
+  schedule_rate               = 1   # minutes
+  # ... trading parameters, see 02-dev/terraform.tfvars
 }
 
 # Notifications Service
@@ -315,9 +307,7 @@ hashrate_oracle_address = "0x..."
 multicall_address       = "0xcA11bde05977b3631167028862bE2a173976CA11"
 ```
 
-**Image Tag Modes**:
-- **Auto mode** (recommended): Set `mm_imagetag = "auto"` and Terraform will query GitHub for the latest tag
-- **Pinned mode**: Set `mm_imagetag = "v0.1.0-dev"` to pin to a specific version
+**Market Maker**: The market maker now runs as an ECS Fargate service deployed from [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker), which builds its image and pushes it to that env's ECR repository (`hpdx-mm-<dev|lmn>`). The `market_maker` Lambda resources in this repo are legacy and disabled (`create = false`) in both `02-dev` and `04-lmn`.
 
 ## GitHub Actions Setup
 
@@ -400,12 +390,12 @@ terragrunt force-unlock <lock-id>
 Update `task_worker_qty` in `terraform.tfvars`:
 
 ```hcl
-market_maker = {
+notifications_service = {
   task_worker_qty = 2  # Scale to 2 tasks (not recommended for singleton services)
 }
 ```
 
-Note: Market Maker and Notifications services are designed as singletons. Scaling requires application changes.
+Note: The Notifications service is designed as a singleton. Scaling requires application changes. Scale the market maker in [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker).
 
 ### RDS Maintenance
 
@@ -439,13 +429,12 @@ terragrunt destroy
 ├── .terragrunt/                       # Terraform modules
 │   ├── 00_*.tf                        # Variables, providers, data sources, outputs
 │   ├── 01_github_actions_iam.tf       # IAM roles and policies for CI/CD
-│   ├── 01_github_market_maker_lookup.tf # Auto image tag lookup
 │   ├── 01_secrets_manager.tf          # AWS Secrets Manager secrets
 │   ├── 02_service_iam.tf              # Shared service IAM role
 │   ├── 03_ecs_cluster.tf              # ECS Cluster with Container Insights
 │   ├── 04_futures_ui.tf               # S3/CloudFront static website
 │   ├── 06_notifications_service.tf    # Notifications ECS + RDS + ALB
-│   ├── 10_market_maker_svc.tf         # Market Maker ECS service
+│   ├── 10_market_maker_lambda.tf      # Market Maker Lambda (legacy, disabled)
 │   ├── 70_monitoring_common.tf        # Monitoring locals, Route53 health check
 │   ├── 71_metric_filters.tf           # CloudWatch metric filters
 │   ├── 72_synthetics_canary.tf        # CloudWatch Synthetics Canary
