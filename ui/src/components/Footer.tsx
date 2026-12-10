@@ -16,7 +16,7 @@ const socials = [
 
 const resources = [
   { href: `${process.env.REACT_APP_GITBOOK_URL}`, icon: HelpIcon, label: "Help" },
-  { href: "https://github.com/Lumerin-protocol/futures-marketplace/issues", icon: FlagCircleIcon, label: "Report issue" },
+  { href: "https://github.com/hashpower-io/futures-marketplace/issues", icon: FlagCircleIcon, label: "Report issue" },
   { href: "", icon: ShieldIcon, label: "Privacy Policy" },
   { href: "https://hashpower.io/", icon: BusinessIcon, label: "Commercial" },
 ];
