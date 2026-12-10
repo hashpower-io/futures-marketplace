@@ -83,23 +83,9 @@ variable "ecs_cluster" {
   default     = {}
 }
 
-variable "market_maker" {
-  description = "Market Maker Service Variables"
-  type        = map(any)
-  default     = {}
-}
-
-variable "market_maker_private_key" {
-  description = "Private key for the market maker"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-variable "market_maker_eth_node_url" {
-  description = "ETH Node URL for the market maker"
-  type        = string
-  default     = ""
+variable "chain_id" {
+  description = "EVM chain ID for the environment (e.g. 84532 Base Sepolia, 8453 Base), used by the futures subgraph monitor"
+  type        = number
 }
 
 variable "notifications_service" {

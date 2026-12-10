@@ -1,10 +1,10 @@
 # Futures Marketplace Infrastructure
 
-Terraform/Terragrunt infrastructure for deploying Lumerin Futures Marketplace services to AWS across multiple environments.
+Terraform/Terragrunt infrastructure for deploying Hashpower Futures Marketplace services to AWS across multiple environments.
 
 ## Overview
 
-This `.bedrock` directory contains the infrastructure code for the Lumerin Futures Marketplace platform. The infrastructure is co-located with the application code in the [futures-marketplace](https://github.com/hashpower-io/futures-marketplace) repository.
+This `.bedrock` directory contains the infrastructure code for the Hashpower Futures Marketplace platform. The infrastructure is co-located with the application code in the [futures-marketplace](https://github.com/hashpower-io/futures-marketplace) repository.
 
 This provides:
 - Infrastructure as Code alongside application code and CI/CD pipeline in a single repository
@@ -31,7 +31,6 @@ The deployment architecture consists of:
 | Environment | Directory | AWS Account | Purpose |
 |-------------|-----------|-------------|---------|
 | Development | `02-dev/` | titanio-dev | Development testing |
-| Staging | `03-stg/` | titanio-stg | Pre-production validation |
 | Production | `04-lmn/` | titanio-lmn | Production deployment |
 
 ## Services
@@ -45,7 +44,6 @@ The Futures Marketplace consists of four main services:
 
 ### 2. Market Maker (deployed from hpdx-market-maker)
 - The market maker is deployed from [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker) as an ECS Fargate service (`svc-hpdx-mm-<dev|lmn>`), with images in that env's ECR repository (`hpdx-mm-<dev|lmn>`)
-- The market maker Lambda in this repo (`10_market_maker_lambda.tf`) is legacy and disabled (`market_maker.create = false`) in dev and lmn
 
 ### 3. Notifications Service (ECS Fargate + RDS)
 - Telegram bot for user notifications
@@ -99,15 +97,12 @@ AWS ECS: Rolling Deployment with Circuit Breaker
 2. **Configure AWS profiles**
    Ensure you have AWS profiles configured for:
    - `titanio-dev`
-   - `titanio-stg` 
    - `titanio-lmn` (production)
 
 3. **Initialize secrets**
    Create `secret.auto.tfvars` in each environment directory with sensitive values:
    ```hcl
    ethereum_rpc_url         = "https://arb-sepolia.g.alchemy.com/v2/..."
-   market_maker_private_key = "0x..."
-   market_maker_eth_node_url = "https://..."
    telegram_bot_token       = "123456:ABC-..."
    ```
 
@@ -138,7 +133,7 @@ GitHub Actions will automatically:
 To update infrastructure (not application code):
 
 ```bash
-cd .bedrock/02-dev  # or 03-stg, 04-lmn
+cd .bedrock/02-dev  # or 04-lmn
 terragrunt plan
 terragrunt apply
 ```
@@ -161,13 +156,11 @@ Shared Fargate cluster for all services:
   - TLS 1.2 minimum
   - SPA routing (400/403 → index.html)
 - **Route53 DNS Records**:
-  - `futures.{env}.lumerin.io` (website)
-  - `s3futures.{env}.lumerin.io` (origin alias)
+  - `dev.hashpower.exchange` (dev) / `hashpower.exchange` (production)
 
 ### Market Maker
 
 - **Current**: ECS Fargate service from [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker), with its own Terraform in that repo's `.bedrock/` and images in ECR
-- **Legacy here**: Lambda resources in `10_market_maker_lambda.tf`, created only when `market_maker.create = true` (currently `false` in dev and lmn)
 
 ### Notifications Service
 
@@ -175,18 +168,15 @@ Shared Fargate cluster for all services:
 - **RDS PostgreSQL**: Managed database (PostgreSQL 17)
 - **Internal ALB**: HTTPS listener for service-to-service calls
 - **Security Groups**: ALB, ECS, and RDS security groups with proper rules
-- **DNS**: `notifyint.{env}.lumerin.io` (internal)
+- **DNS**: `notifyint.dev.hashpower.exchange` (dev) / `notifyint.hashpower.exchange` (production), internal
 
 ### Secrets Management
 
-Three secrets stored in AWS Secrets Manager:
+Two secrets stored in AWS Secrets Manager:
 
 ```
 futures-marketplace-secrets-v3-{env}
   └── deployment: { s3_bucket, cloudfront_distribution_id, marketplace_url, ... }
-
-market-maker-secrets-v3-{env}
-  └── private_key, eth_node_url
 
 notifications-secrets-v3-{env}
   └── telegram_bot_token
@@ -206,12 +196,6 @@ Comprehensive monitoring with 14+ component alarms organized by service:
 - `futures-ui-5xx-errors`: CloudFront 5xx error rate
 - `futures-ui-4xx-errors`: CloudFront 4xx error rate
 - `futures-ui-unreachable`: Route53 health check failing
-
-#### Market Maker Lambda Alarms (4, legacy, only when `market_maker.create = true`)
-- `market-maker-errors`: Lambda errors
-- `market-maker-duration`: Lambda duration high
-- `market-maker-throttles`: Lambda throttled
-- `market-maker-insufficient-funds`: low ETH or USDC balance
 
 #### Notifications ECS Alarms (3)
 - `notifications-cpu-high`: CPU utilization percentage
@@ -265,15 +249,8 @@ ecs_cluster = {
   protect = false
 }
 
-# Market Maker (legacy Lambda in this repo; currently disabled)
-# The market maker is deployed from hashpower-io/hpdx-market-maker (ECS Fargate, ECR images).
-market_maker = {
-  create                      = false
-  timeout                     = 60
-  memory_size                 = 1024
-  schedule_rate               = 1   # minutes
-  # ... trading parameters, see 02-dev/terraform.tfvars
-}
+# EVM chain ID for this environment, used by the futures subgraph monitor
+chain_id = 84532
 
 # Notifications Service
 notifications_service = {
@@ -307,7 +284,7 @@ hashrate_oracle_address = "0x..."
 multicall_address       = "0xcA11bde05977b3631167028862bE2a173976CA11"
 ```
 
-**Market Maker**: The market maker now runs as an ECS Fargate service deployed from [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker), which builds its image and pushes it to that env's ECR repository (`hpdx-mm-<dev|lmn>`). The `market_maker` Lambda resources in this repo are legacy and disabled (`create = false`) in both `02-dev` and `04-lmn`.
+**Market Maker**: The market maker now runs as an ECS Fargate service deployed from [hashpower-io/hpdx-market-maker](https://github.com/hashpower-io/hpdx-market-maker), which builds its image and pushes it to that env's ECR repository (`hpdx-mm-<dev|lmn>`).
 
 ## GitHub Actions Setup
 
@@ -434,7 +411,6 @@ terragrunt destroy
 │   ├── 03_ecs_cluster.tf              # ECS Cluster with Container Insights
 │   ├── 04_futures_ui.tf               # S3/CloudFront static website
 │   ├── 06_notifications_service.tf    # Notifications ECS + RDS + ALB
-│   ├── 10_market_maker_lambda.tf      # Market Maker Lambda (legacy, disabled)
 │   ├── 70_monitoring_common.tf        # Monitoring locals, Route53 health check
 │   ├── 71_metric_filters.tf           # CloudWatch metric filters
 │   ├── 72_synthetics_canary.tf        # CloudWatch Synthetics Canary
@@ -446,7 +422,6 @@ terragrunt destroy
 │   ├── terraform.tfvars               # Environment config
 │   ├── secret.auto.tfvars             # Sensitive values (gitignored)
 │   └── terragrunt.hcl                 # Terragrunt config
-├── 03-stg/                            # Staging environment
 ├── 04-lmn/                            # Production environment
 ├── scripts/                           # Utility scripts
 │   └── analyze_market_maker_fees.py   # Fee analysis tool
@@ -458,9 +433,8 @@ terragrunt destroy
 
 | Environment | Futures UI | Notifications (Internal) |
 |-------------|------------|--------------------------|
-| DEV | `https://futures.dev.lumerin.io` | `https://notifyint.dev.lumerin.io` |
-| STG | `https://futures.stg.lumerin.io` | `https://notifyint.stg.lumerin.io` |
-| PRD | `https://futures.lumerin.io` | `https://notifyint.lumerin.io` |
+| DEV | `https://dev.hashpower.exchange` | `https://notifyint.dev.hashpower.exchange` |
+| PRD | `https://hashpower.exchange` | `https://notifyint.hashpower.exchange` |
 
 ## Support
 

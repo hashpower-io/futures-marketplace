@@ -51,41 +51,6 @@ resource "aws_cloudwatch_composite_alarm" "futures_ui_unhealthy" {
 }
 
 ################################################################################
-# MARKET MAKER UNHEALTHY
-################################################################################
-
-resource "aws_cloudwatch_composite_alarm" "market_maker_unhealthy" {
-  count             = var.monitoring.create && var.monitoring.create_alarms && var.market_maker.create ? 1 : 0
-  alarm_name        = "market-maker-${local.env_suffix}"
-  alarm_description = "Market Maker Lambda is unhealthy - errors or throttling"
-
-  # Alarm rule: ANY of the Market Maker Lambda component alarms in ALARM state
-  alarm_rule = join(" OR ", [
-    "ALARM(${aws_cloudwatch_metric_alarm.mm_lambda_errors[0].alarm_name})",
-    "ALARM(${aws_cloudwatch_metric_alarm.mm_lambda_duration[0].alarm_name})",
-    "ALARM(${aws_cloudwatch_metric_alarm.mm_lambda_throttles[0].alarm_name})"
-  ])
-
-  alarm_actions = local.composite_alarm_actions
-  ok_actions    = local.composite_alarm_actions
-
-  tags = merge(
-    var.default_tags,
-    var.foundation_tags,
-    {
-      Name       = "Market Maker Unhealthy Composite Alarm",
-      Capability = "Monitoring",
-    },
-  )
-
-  depends_on = [
-    aws_cloudwatch_metric_alarm.mm_lambda_errors,
-    aws_cloudwatch_metric_alarm.mm_lambda_duration,
-    aws_cloudwatch_metric_alarm.mm_lambda_throttles
-  ]
-}
-
-################################################################################
 # NOTIFICATIONS UNHEALTHY
 ################################################################################
 

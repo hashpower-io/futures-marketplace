@@ -1,2 +1,2 @@
 # futures-marketplace
-Lumerin Hashrate Futures Marketplace
+Hashpower Hashrate Futures Marketplace
