@@ -67,10 +67,8 @@ locals {
 
   # Service names for metric dimensions
   notifications_service_name = var.notifications_service.create ? "svc-${var.notifications_service["svc_name"]}-${local.env_suffix}" : ""
-  market_maker_function_name = var.market_maker.create ? "market-maker-${local.env_suffix}" : ""
 
   # Log group names for metric filters
-  market_maker_log_group  = var.market_maker.create ? "/aws/lambda/market-maker-${local.env_suffix}" : ""
   notifications_log_group = var.notifications_service.create ? "/ecs/${var.notifications_service["svc_name"]}-${local.env_suffix}" : ""
 
   # RDS instance identifier

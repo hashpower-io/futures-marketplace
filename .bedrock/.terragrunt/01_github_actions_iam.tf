@@ -82,7 +82,6 @@ resource "aws_iam_role_policy" "github_secrets_read" {
         ]
         Resource = compact([
           var.create_core ? aws_secretsmanager_secret.futures.arn : "",
-          var.market_maker.create ? aws_secretsmanager_secret.market_maker[0].arn : "",
           var.notifications_service.create ? aws_secretsmanager_secret.notifications.arn : ""
         ])
       }
@@ -202,45 +201,4 @@ resource "aws_iam_role_policy" "github_ecs_update" {
     ]
   })
 }
-
-################################################################################
-# LAMBDA UPDATE POLICY (for Market Maker Lambda)
-################################################################################
-
-resource "aws_iam_role_policy" "github_lambda_update" {
-  count = var.market_maker.create ? 1 : 0
-  name  = "lambda-update-futures-lambdas"
-  role  = aws_iam_role.github_actions_futures[count.index].id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "UpdateLambdaFunction"
-        Effect = "Allow"
-        Action = [
-          "lambda:UpdateFunctionCode",
-          "lambda:GetFunction",
-          "lambda:GetFunctionConfiguration",
-          "lambda:PublishVersion",
-          "lambda:InvokeFunction" # Allow testing the Lambda function
-        ]
-        Resource = compact([
-          var.market_maker.create ? aws_lambda_function.market_maker[0].arn : null
-        ])
-      },
-      {
-        Sid    = "UpdateLambdaEnvironment"
-        Effect = "Allow"
-        Action = [
-          "lambda:UpdateFunctionConfiguration"
-        ]
-        Resource = compact([
-          var.market_maker.create ? aws_lambda_function.market_maker[0].arn : null
-        ])
-      }
-    ]
-  })
-}
-
 

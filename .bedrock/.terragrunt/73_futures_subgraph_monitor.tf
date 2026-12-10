@@ -84,7 +84,7 @@ resource "aws_lambda_function" "futures_subgraph_monitor" {
       ENVIRONMENT   = local.env_suffix
       SUBGRAPH_NAME = "futures"
       ENTITY_KIND   = "orders"
-      CHAIN_ID      = tostring(var.market_maker.chain_id)
+      CHAIN_ID      = tostring(var.chain_id)
     }
   }
 

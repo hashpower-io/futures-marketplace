@@ -17,26 +17,8 @@ ecs_cluster = {
   protect = false
 }
 
-# Configure Market Maker Lambda
-market_maker = {
-  create                      = false
-  # Lambda Configuration
-  timeout                     = 60          # 60 seconds (enough for blockchain tx)
-  memory_size                 = 1024        # 1GB RAM
-  schedule_rate               = 1           # Run every 2 minutes (Graph for Sep-ARB is 2-5 minutes (mainnet is <60 seconds)
-  # Trading Parameters
-  float_amount                = 800000000   # 800 USDC (800n * 10n ** 6n)
-  spread_amount               = 10000       # 0.01 USDC (1n * 10n ** 4n)
-  grid_levels                 = 5
-  active_quoting_amount_ratio = 0.4
-  risk_aversion               = 15000 #3000000     # Risk aversion parameter (higher = more conservative)
-  max_position                = 10
-  log_level                   = "info"
-  chain_id                    = 84532       # Base Sepolia
-  # Balance Thresholds (graceful exit when funds low)
-  min_eth_balance             = "100000000000000"     # 0.0001 ETH in wei (~1.4 txns - stops before failing)
-  min_usdc_balance            = "10000000"            # 10 USDC (10n * 10n ** 6n)
-}
+# EVM chain ID for this environment (Base Sepolia), used by the futures subgraph monitor
+chain_id = 84532
 
 notifications_service = {
   create                     = true
