@@ -1,5 +1,5 @@
 import { tokens } from "../../../styles/tokens";
-import { styled } from "next-yak";
+import { keyframes, styled } from "next-yak";
 import { SmallWidget } from "../../Cards/Cards.styled";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useAggregateOrderBook } from "../../../hooks/data/useAggregateOrderBook";
@@ -7,7 +7,7 @@ import { usePerpsOrderBook } from "../../../hooks/data/perps/usePerpsOrderBook";
 import { usePerpsCollection } from "../../../hooks/data/perps/usePerpsCollection";
 import { useGetMarketPrice } from "../../../hooks/data/useGetMarketPrice";
 import { createFinalOrderBookData, createPerpsOrderBookData } from "./orderBookHelpers";
-import { MOBILE_TOGGLE_METRICS } from "./mobile/mobileTradingLayout";
+import { MOBILE_TOGGLE_METRICS, useIsMobileTradingLayout } from "./mobile/mobileTradingLayout";
 import { ClassicOrderBook } from "./ClassicOrderBook";
 import { VolumeOrderBook } from "./VolumeOrderBook";
 import { PerpsVolumeOrderBook } from "./PerpsVolumeOrderBook";
@@ -303,7 +303,7 @@ export const OrderBookTable = ({
       return <StatusMessage $error>Failed to load order book data</StatusMessage>;
     }
     if (orderBookQuery.isLoading || (contractMode === "futures" && selectedExpirationAt === undefined)) {
-      return <StatusMessage>Loading order book data...</StatusMessage>;
+      return <OrderBookSkeleton />;
     }
     return viewMode === "volume" ? (
       contractMode === "perpetual" ? (
@@ -385,6 +385,119 @@ const TopBar = styled.div`
   width: 100%;
   align-items: center;
   margin-bottom: 0.4rem;
+`;
+
+// Enough 22px rows to fill the book panel; overflow clips whatever doesn't fit.
+// The center slot stands in for the spread, and the bars grow away from it the
+// way live depth does. One opacity dip on the whole stack, so the block blinks
+// together rather than each row on its own.
+const SKELETON_CENTER = 13;
+const SKELETON_ROWS = Array.from({ length: 28 }, (_, index) => ({
+  id: `order-book-skeleton-${index}`,
+  center: index === SKELETON_CENTER,
+  width: `${Math.min(18 + Math.abs(index - SKELETON_CENTER) * 6, 78)}%`,
+}));
+
+const OrderBookSkeleton = () => {
+  const isMobile = useIsMobileTradingLayout();
+
+  return (
+    <SkeletonBlock aria-busy="true" aria-label="Loading order book">
+      <SkeletonHeader $compact={isMobile}>
+        <span>Price</span>
+        <span>Quantity</span>
+        {!isMobile && <span>Total</span>}
+      </SkeletonHeader>
+      <SkeletonRows>
+        {SKELETON_ROWS.map((row) =>
+          row.center ? (
+            <SkeletonSpread key={row.id} />
+          ) : (
+            <SkeletonRow key={row.id} $compact={isMobile}>
+              <SkeletonPrice />
+              <SkeletonDepth $width={row.width} />
+            </SkeletonRow>
+          ),
+        )}
+      </SkeletonRows>
+    </SkeletonBlock>
+  );
+};
+
+const blink = keyframes`
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+`;
+
+const SkeletonBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  animation: ${blink} 1.6s ease-in-out infinite;
+`;
+
+const SkeletonHeader = styled.div<{ $compact?: boolean }>`
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: ${(props) => (props.$compact ? "1.2fr 1fr" : "1fr 1fr 1fr")};
+  background-color: ${tokens.surface.panel};
+  border-bottom: 1px solid ${tokens.overlay.white10};
+  padding: 0.3rem 0.5rem;
+
+  span {
+    font-size: ${(props) => (props.$compact ? "0.6rem" : "0.65rem")};
+    font-weight: 600;
+    color: ${tokens.text.secondary};
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  span:first-of-type {
+    text-align: left;
+  }
+
+  span:not(:first-of-type) {
+    text-align: right;
+  }
+`;
+
+const SkeletonRows = styled.div`
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+`;
+
+const SkeletonRow = styled.div<{ $compact?: boolean }>`
+  display: grid;
+  grid-template-columns: ${(props) => (props.$compact ? "1.2fr 1fr" : "1fr 1fr 1fr")};
+  align-items: center;
+  height: 22px;
+  padding: 0 0.5rem;
+`;
+
+const SkeletonPrice = styled.span`
+  height: 8px;
+  width: 46%;
+  border-radius: 2px;
+  background-color: ${tokens.skeleton.bg};
+`;
+
+const SkeletonDepth = styled.span<{ $width: string }>`
+  grid-column: 2 / -1;
+  justify-self: end;
+  height: 14px;
+  width: ${(props) => props.$width};
+  border-radius: 2px;
+  background-color: ${tokens.skeleton.bg};
+`;
+
+const SkeletonSpread = styled.div`
+  height: 22px;
+  margin: 0 0.5rem;
+  border-radius: 2px;
+  background-color: ${tokens.overlay.white08};
 `;
 
 const StatusMessage = styled.div<{ $error?: boolean }>`

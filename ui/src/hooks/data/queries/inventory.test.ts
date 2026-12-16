@@ -20,6 +20,7 @@ type Row = [alias: string, group: QueryGroup];
 const FUTURES_INVENTORY: Row[] = [
   ["specs", "constants"],
   ["book", "market"],
+  // Market-scoped, but the venue tick omits it. The Trades tab fetches it.
   ["recentTrades", "market"],
   ["myOrders", "account"],
   ["positions", "account"],
@@ -37,6 +38,7 @@ const FUTURES_INVENTORY: Row[] = [
 const PERPS_INVENTORY: Row[] = [
   ["collection", "constants"],
   ["book", "market"],
+  // Market-scoped, but the venue tick omits it. The Trades tab fetches it.
   ["recentTrades", "market"],
   ["myOrders", "account"],
   ["sessions", "account"],

@@ -1,7 +1,7 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { clearSnapshotRunner, runSnapshotOnce, setSnapshotRunner } from "./driverRegistry";
-import { QUANTITY_SCALE, QUANTITY_SCALE_NUM } from "../../../lib/units";
+import { QUANTITY_SCALE } from "../../../lib/units";
 import {
   realizedPnlAfterFees,
   realizedPnlSinceBaseline,
@@ -36,12 +36,6 @@ import {
   SESSION_PAGE_SIZE,
   USER_POSITION_SESSIONS_QK,
 } from "../perps/useUserPositionSessions";
-import {
-  mapRecentTrades,
-  RECENT_TRADES_DEFAULT_FIRST,
-  RECENT_TRADES_QK,
-  type RecentTradeRow,
-} from "../useRecentTrades";
 import { mapPerpsExposure, type PerpsExposureRow } from "../pnl/exposure";
 import {
   fundingNet,
@@ -84,7 +78,6 @@ interface PerpsSnapshotResponse extends Omit<PerpsFundingWindowRows, "me"> {
   _meta: { block: { number: number; timestamp: number } };
   collection?: PerpsCollectionRow[];
   book?: PerpsPriceLevelRow[];
-  recentTrades?: RecentTradeRow[];
   myOrders?: PerpsOrderRow[];
   sessions?: PositionSessionRow[];
   liquidations?: LiquidationRow[];
@@ -114,7 +107,9 @@ const slicesForTick = (groups: readonly TickGroup[]) => {
 
   if (due.has("constants")) slices.push(perpsSlices.collection);
   if (due.has("market")) {
-    slices.push(perpsSlices.book, perpsSlices.recentTrades);
+    // Recent trades stay out of this document. The book must not wait on the
+    // 50-trade feed; the Trades tab fetches that on its own.
+    slices.push(perpsSlices.book);
   }
   if (due.has("account")) {
     slices.push(
@@ -160,7 +155,6 @@ export const fetchPerpsSnapshot = async (
     bookFirst: BOOK_PAGE_SIZE,
     bookLastId: "",
     sessionFirst: SESSION_PAGE_SIZE,
-    tradesFirst: RECENT_TRADES_DEFAULT_FIRST,
     liquidationsFirst: LIQUIDATIONS_FIRST,
     cutoff,
     feesFirst: FEES_PAGE_SIZE,
@@ -186,15 +180,6 @@ export const fetchPerpsSnapshot = async (
       startedAt,
     );
   }
-  if (response.recentTrades) {
-    writeIfChanged(
-      qc,
-      [RECENT_TRADES_QK, VENUE_ID, RECENT_TRADES_DEFAULT_FIRST],
-      mapRecentTrades(response.recentTrades, QUANTITY_SCALE_NUM),
-      startedAt,
-    );
-  }
-
   if (response.book) {
     if (response.book.length < BOOK_PAGE_SIZE) {
       const book: PerpsOrderBook = { priceLevels: mapPerpsPriceLevels(response.book) };

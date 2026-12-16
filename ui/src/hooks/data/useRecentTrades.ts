@@ -1,16 +1,16 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { snapshotFedQueryOptions } from "./snapshot/config";
-import { readViaSnapshot } from "./snapshot/snapshotFed";
+import { useQuery } from "@tanstack/react-query";
+import { SNAPSHOT_TICK_MS } from "./snapshot/config";
 import { graphqlRequest } from "./graphql";
 import { RecentTradesQuery } from "./queries/futures";
+import { subgraphRetryOptions } from "./subgraphRetry";
 import type { ContractMode } from "../../types/types";
 import { PAYMENT_TOKEN_SCALE_NUM, QUANTITY_SCALE_NUM } from "../../lib/units";
 import { isBackstopAddress } from "./useProtocolBackstop";
 
 export const RECENT_TRADES_QK = "RecentTrades";
 
-/// Page size for the public trades tab. Part of the query key, so the venue
-/// snapshots must use the same value to write the entry the tab reads.
+/// Page size for the public trades tab. Part of the query key. The last 50
+/// fills on the venue, with no expiration filter.
 export const RECENT_TRADES_DEFAULT_FIRST = 50;
 
 // One normalized public trade for the order book "Trades" tab.
@@ -32,8 +32,10 @@ export type RecentTrade = {
   tag?: "liquidation" | "backstop";
 };
 
-/// Kept fresh by the venue snapshot, which writes this cache entry directly for
-/// the default page size.
+/// The public tape. Fetched by this hook, not by the venue snapshot: the order
+/// book tick must not wait on these rows. `TradesList` is the only caller and
+/// it mounts only while the Trades tab is open, so the interval below runs
+/// then and stops when the tab closes.
 export const useRecentTrades = (
   contractMode: ContractMode = "futures",
   props?: {
@@ -47,21 +49,22 @@ export const useRecentTrades = (
       : process.env.REACT_APP_SUBGRAPH_FUTURES_URL;
 
   const quantityScale = recentTradeQuantityScale(contractMode);
-  const qc = useQueryClient();
 
   return useQuery({
     queryKey: [RECENT_TRADES_QK, contractMode, first],
-    queryFn: () =>
-      readViaSnapshot(qc, contractMode, [RECENT_TRADES_QK, contractMode, first], async () => {
-        const response = await graphqlRequest<RecentTradesResponse>(
-          RecentTradesQuery,
-          { first },
-          subgraphUrl,
-        );
+    queryFn: async () => {
+      const response = await graphqlRequest<RecentTradesResponse>(
+        RecentTradesQuery,
+        { tradesFirst: first },
+        subgraphUrl,
+      );
 
-        return mapRecentTrades(response.recentTrades, quantityScale);
-      }),
-    ...snapshotFedQueryOptions,
+      return mapRecentTrades(response.recentTrades, quantityScale);
+    },
+    ...subgraphRetryOptions,
+    staleTime: SNAPSHOT_TICK_MS * 2,
+    refetchInterval: SNAPSHOT_TICK_MS,
+    refetchIntervalInBackground: false,
   });
 };
 
@@ -70,8 +73,7 @@ export const useRecentTrades = (
 export const recentTradeQuantityScale = (contractMode: ContractMode): number =>
   contractMode === "perpetual" ? QUANTITY_SCALE_NUM : 1;
 
-/// Shared with the venue snapshot queries' `recentTrades` alias, which write this
-/// cache entry directly. Both paths must produce identical shapes.
+/// Normalizes the `recentTrades` selection. The tab is the only reader.
 export const mapRecentTrades = (
   rows: RecentTradeRow[],
   quantityScale: number,

@@ -35,13 +35,6 @@ import {
   type ContractSpecsRow,
   FUTURES_CONTRACT_SPECS_QK,
 } from "../useFuturesContractSpecs";
-import {
-  mapRecentTrades,
-  RECENT_TRADES_DEFAULT_FIRST,
-  RECENT_TRADES_QK,
-  type RecentTradeRow,
-  recentTradeQuantityScale,
-} from "../useRecentTrades";
 import { type FuturesExposureRow, mapFuturesExposure } from "../pnl/exposure";
 import {
   LIQUIDATIONS_FIRST,
@@ -78,7 +71,6 @@ interface FuturesSnapshotResponse {
   _meta: { block: { number: number; timestamp: string } };
   specs?: ContractSpecsRow | null;
   book?: PriceLevelRow[];
-  recentTrades?: RecentTradeRow[];
   myOrders?: FuturesOrderRow[];
   positions?: PositionSessionRow[];
   exposure?: FuturesExposureRow[];
@@ -119,9 +111,10 @@ const slicesForTick = (groups: readonly TickGroup[], expirationAt: number | unde
   if (due.has("constants")) slices.push(futuresSlices.specs);
   if (due.has("market")) {
     // No expiration means `getExpirationDates()` has not come back from the
-    // chain yet, so there is no book to ask for.
+    // chain yet, so there is no book to ask for. Recent trades stay out of
+    // this document: the book must not wait on the 50-trade feed. The Trades
+    // tab fetches that on its own.
     if (expirationAt !== undefined) slices.push(futuresSlices.book);
-    slices.push(futuresSlices.recentTrades);
   }
   if (due.has("account")) {
     slices.push(
@@ -170,7 +163,6 @@ export const fetchFuturesSnapshot = async (
       orderSkip: 0,
       bookFirst: BOOK_PAGE_SIZE,
       bookLastId: "",
-      tradesFirst: RECENT_TRADES_DEFAULT_FIRST,
       exposureFirst: EXPOSURE_LIMIT,
       liquidationsFirst: LIQUIDATIONS_FIRST,
       cutoff,
@@ -191,15 +183,6 @@ export const fetchFuturesSnapshot = async (
       startedAt,
     );
   }
-  if (response.recentTrades) {
-    writeIfChanged(
-      qc,
-      [RECENT_TRADES_QK, VENUE_ID, RECENT_TRADES_DEFAULT_FIRST],
-      mapRecentTrades(response.recentTrades, recentTradeQuantityScale(VENUE_ID)),
-      startedAt,
-    );
-  }
-
   if (expirationAt !== undefined && response.book) {
     if (response.book.length < BOOK_PAGE_SIZE) {
       const book: AggregateOrderBook = { priceLevels: mapPriceLevels(response.book) };

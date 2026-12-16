@@ -108,7 +108,7 @@ through the driver rather than each hook fetching alone.
 |---|---|---|---|
 | `AggregateOrderBookQuery` | `["AggregateOrderBook",expirationAt]` | futures | per expiration |
 | `PerpsOrderBookQuery` | `["PerpsOrderBook"]` | perps | the perp |
-| `RecentTradesQuery` | `["RecentTrades",venue,50]` | both | per venue |
+| `RecentTradesQuery` | `["RecentTrades",venue,50]` | both | per venue, **not on the tick** — the Trades tab fetches the last 50 fills itself, with no expiration filter |
 | funding rate | computed from the book mid and `getMarketPrice()` | — | the perp |
 | `OracleHourCandlesQuery` | shared by the three charts | oracles | per range |
 | `HashrateIndexQuery`, `BtcPriceIndexQuery`, `NetworkHashrateIndexQuery` | `[series,timePeriod]` | oracles | per ticker + range |
@@ -238,9 +238,9 @@ naming explicitly because it is the single densest request pattern in the app.
    market slices. Measured on a live account: the futures tick falls from 41.4 KB
    to 23.6 KB when you are looking at perps, and the perps tick from 19.1 KB to
    12.9 KB when you are looking at futures.
-2. **Recent trades polled but usually invisible.** The snapshot fetches 50 trades
-   per venue every 5s; `TradesList` only mounts on the order book's Trades
-   sub-tab.
+2. ~~**Recent trades polled but usually invisible.**~~ **Fixed.** The 50-trade
+   feed is no longer in the venue tick, so the order book does not wait on it.
+   `useRecentTrades` fetches it only while `TradesList` is mounted.
 3. **`getExpirationDates()` read twice at different intervals** — 15s from
    `useGetExpirationDates`, 10s from `usePortfolioSnapshot`, same cache key.
    Two observers fighting over one entry.
@@ -471,7 +471,6 @@ single-table documents.
 4. ~~**Group 2.**~~ Done, on the same 5s cadence as group 3 rather than a
    separate 10s one.
 
-The remaining defects in the list above are all RPC-side except #2 (recent trades
-polled while the Trades sub-tab is closed), which the group machinery can now
-express — it needs the driver to know which sub-tab is open, the same way it now
-knows which venue is on screen.
+The remaining defects in the list above are all RPC-side. Recent trades (#2)
+left the venue tick: the Trades tab fetches them while it is open, and the
+order book request no longer carries them.
