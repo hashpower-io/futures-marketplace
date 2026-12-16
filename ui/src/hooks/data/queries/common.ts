@@ -36,7 +36,14 @@ export const SESSION_LIQUIDATION_FEES = `
 `;
 
 export const commonSlices = defineSlices({
-  /** The venue-wide fill feed behind the order book's "Trades" tab. */
+  /**
+   * The venue-wide fill feed behind the order book's "Trades" tab.
+   *
+   * Grouped with market data, but the venue tick does not ask for it. The book
+   * request must not wait on these 50 rows; `useRecentTrades` fetches this
+   * document itself, and only while the tab is mounted. Still the last 50
+   * fills on the venue, with no expiration filter.
+   */
   recentTrades: {
     alias: "recentTrades",
     group: "market",
