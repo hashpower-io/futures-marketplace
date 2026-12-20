@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { redactSecrets } from "../lib/redactSecrets";
 import { tokens } from "../styles/tokens";
 
 interface ErrorPageProps {
@@ -13,7 +14,7 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({ error }) => {
           <div className="sm:ml-6">
             <div className="sm:border-l sm:border-futures-border sm:pl-6">
               <h1 className="text-5xl font-extrabold text-futures-text-primary tracking-tight sm:text-50">An error has occurred</h1>
-              <h3 className="mt-1 text-base text-futures-text-secondary">{error.message}</h3>
+              <h3 className="mt-1 text-base text-futures-text-secondary">{redactSecrets(error.message)}</h3>
             </div>
             <div className="mt-10 flex space-x-3 sm:border-l sm:border-transparent sm:pl-6">
               <Link style={{ color: tokens.error.link }} to="/">

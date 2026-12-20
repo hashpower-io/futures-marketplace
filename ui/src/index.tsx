@@ -1,3 +1,4 @@
+import "./lib/redactConsole";
 import "./wdyr";
 import "./fonts.css";
 import "./index.css";
