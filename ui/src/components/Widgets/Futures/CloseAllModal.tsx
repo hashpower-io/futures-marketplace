@@ -8,6 +8,7 @@ import type { PositionSession } from "../../../hooks/data/perps/useUserPositionS
 import { HashPowerPerpsDEXAbi } from "derivatives-marketplace-abi/HashPowerPerpsDEX.ts";
 import { useConfig } from "wagmi";
 import { readContract } from "wagmi/actions";
+import { redactSecrets } from "../../../lib/redactSecrets";
 import { PAYMENT_TOKEN_SCALE_NUM } from "../../../lib/units";
 import { withErrors } from "../../../lib/withErrors";
 
@@ -91,7 +92,7 @@ export const CloseAllModal = ({ open, onClose, positionSessions, marketPrice }: 
 
       setSimResults(results);
     } catch (err) {
-      setSimError(err instanceof Error ? err.message : "Simulation failed");
+      setSimError(err instanceof Error ? redactSecrets(err.message) : "Simulation failed");
     } finally {
       setIsSimulating(false);
     }

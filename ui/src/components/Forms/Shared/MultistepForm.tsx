@@ -9,6 +9,7 @@ import { type TransactionStep, type TxState, useMultistepTx } from "../../../hoo
 import { SpinnerV2 } from "../../Spinner.styled";
 import { Link } from "react-router";
 import { getTxUrl } from "../../../lib/indexer";
+import { redactSecrets } from "../../../lib/redactSecrets";
 import { tokens } from "../../../styles/tokens";
 
 interface TransactionFormProps {
@@ -310,9 +311,9 @@ function mapErrorToString(error: Error): string {
       return false;
     });
 
-    return found || error.message;
+    return redactSecrets(found || error.message);
   }
-  return error.message;
+  return redactSecrets(error.message);
 }
 
 function knownError(error: BaseError): string | undefined {
