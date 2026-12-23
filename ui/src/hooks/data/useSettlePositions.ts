@@ -8,6 +8,7 @@ import { POSITION_BOOK_QK } from "./getUserFuturesPositions";
 import { invalidatePortfolioPnl } from "./pnl/invalidate";
 import { withErrors } from "../../lib/withErrors";
 import { requireWalletClient } from "../../clients/requireWalletClient";
+import { requireSuccessfulSettleReceipt } from "./settleReceipt";
 
 interface SettlePositionsProps {
   /// Expiration (expirationAt) whose matured aggregate position should be settled.
@@ -50,6 +51,10 @@ export function useSettlePositions() {
     });
     const hash = await writeContractAsync(req.request);
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
+    // viem resolves a mined revert instead of throwing. Stop before the
+    // indexer wait and cache refresh, otherwise Claim looks finished while
+    // the position is still open.
+    requireSuccessfulSettleReceipt(receipt);
 
     await waitForIndexedBlock("futures", receipt.blockNumber);
 
