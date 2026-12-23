@@ -38,6 +38,22 @@ export type TxState = {
   customState?: unknown;
 };
 
+/** A mined receipt completes the step only when the chain reports success. */
+export function receiptSucceeded(status: TransactionReceipt["status"]): boolean {
+  return status === "success";
+}
+
+/**
+ * The flow succeeded only when the last step finished and no earlier step failed.
+ * A reverted first step used to leave `isSuccess` true if a later step still landed.
+ */
+export function multistepTxSucceeded(txState: Record<number, TxState>, stepCount: number): boolean {
+  if (stepCount <= 0) return false;
+  if (Object.values(txState).some((step) => step.state === "failed")) return false;
+  const last = txState[stepCount - 1];
+  return last?.state === "confirmed" || last?.state === "skipped";
+}
+
 export function useMultistepTx(props: { steps: TransactionStep[] }) {
   const wc = usePublicClient();
 
@@ -62,9 +78,7 @@ export function useMultistepTx(props: { steps: TransactionStep[] }) {
 
   // error on any step makes the whole transaction fail
   const isError = Object.values(txState).some((state) => state.state === "failed");
-  // success if the last step is confirmed or skipped
-  const lastStepState = txState[props.steps.length - 1];
-  const isSuccess = lastStepState.state === "confirmed" || lastStepState.state === "skipped";
+  const isSuccess = multistepTxSucceeded(txState, props.steps.length);
   const isPending = !isSuccess && !isError;
 
   // Lifted out of MultipleTransactionProgress so the toggle survives step
@@ -95,8 +109,21 @@ export function useMultistepTx(props: { steps: TransactionStep[] }) {
           const receipt = await wc.waitForTransactionReceipt({
             hash: actionResult.txhash,
           });
+          // viem resolves a mined revert instead of throwing. Stop here so a
+          // later Internal Transfer step cannot spend wallet USDC after a
+          // failed withdraw, and so postConfirmation does not treat the revert
+          // as a fill.
+          if (!receiptSucceeded(receipt.status)) {
+            updateStep(txNumber, {
+              state: "failed",
+              error: new Error("Transaction reverted"),
+              txhash: actionResult.txhash,
+              blockNumber: receipt.blockNumber,
+            });
+            return false;
+          }
           updateStep(txNumber, {
-            state: receipt.status === "success" ? "confirmed" : "failed",
+            state: "confirmed",
             txhash: actionResult.txhash,
             blockNumber: receipt.blockNumber,
           });
