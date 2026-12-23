@@ -17,6 +17,7 @@ import { useFuturesContractSpecs } from "../../../hooks/data/useFuturesContractS
 import { formatDateTime } from "../../../lib/dates";
 import { planShrink, type RestingOrder } from "../../../lib/orderUpdatePlan";
 import { PAYMENT_TOKEN_SCALE_NUM } from "../../../lib/units";
+import { fatFingerConfirmMessage, isFatFingerPrice } from "../../../lib/fatFingerPrice";
 import type { AccountBalance, ContractMode } from "../../../types/types";
 import { TransactionFormV2 as TransactionForm } from "../../Forms/Shared/MultistepForm";
 import { showAlert, showConfirm } from "../../AlertModal";
@@ -68,7 +69,6 @@ export const ModifyFuturesOrderModal = ({
 
   // Get high price percentage from environment variable (default 60 for 160%)
   const highPricePercentage = Number(process.env.REACT_APP_FUTURES_HIGH_PRICE_PERCENTAGE || "60");
-  const maxPriceMultiplier = 1 + highPricePercentage / 100;
 
   const isBuy = order?.isBuy ?? false;
 
@@ -220,19 +220,14 @@ export const ModifyFuturesOrderModal = ({
       }
     }
 
-    // Check if price exceeds the configured percentage of newest item price (skip for perpetual)
-    if (contractMode !== "perpetual" && newestItemPrice) {
-      const maxAllowedPrice = newestItemPrice * maxPriceMultiplier;
-      if (newPrice > maxAllowedPrice) {
-        const percentageOver = ((newPrice / newestItemPrice) * 100).toFixed(1);
-        const confirmed = await showConfirm({
-          title: "High Price Warning",
-          message: `Your price (${newPrice.toFixed(2)} USDC) is ${percentageOver}% of the market price (${newestItemPrice.toFixed(2)} USDC).\n\nThis price is significantly above the current market rate. You may experience difficulty finding a counterparty or may face higher slippage.\n\nDo you want to proceed?`,
-          confirmText: "Proceed",
-        });
-        if (!confirmed) {
-          return false;
-        }
+    if (newestItemPrice && isFatFingerPrice(newPrice, newestItemPrice, highPricePercentage)) {
+      const confirmed = await showConfirm({
+        title: "Price Warning",
+        message: fatFingerConfirmMessage(newPrice, newestItemPrice),
+        confirmText: "Proceed",
+      });
+      if (!confirmed) {
+        return false;
       }
     }
 

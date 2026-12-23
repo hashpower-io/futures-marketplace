@@ -11,7 +11,8 @@ import { invalidatePortfolioPnl } from "../../../hooks/data/pnl/invalidate";
 import { getOrderBookQueryKey, waitForOrderBookBlockNumber } from "../../../hooks/data/orderBookHelpers";
 import type { TransactionReceipt } from "viem";
 import { TransactionFormV2 as TransactionForm } from "../../Forms/Shared/MultistepForm";
-import { showAlert } from "../../AlertModal";
+import { showAlert, showConfirm } from "../../AlertModal";
+import { fatFingerConfirmMessage, isFatFingerPrice } from "../../../lib/fatFingerPrice";
 import {
   usePerpsOrderForm,
   PerpsOrderFormFields,
@@ -35,10 +36,13 @@ export const ModifyPerpsOrderModal = ({
   open,
   onClose,
   order,
+  marketPrice,
   participantAddress,
   priceStep = 0.01,
   onConfirmed,
 }: ModifyPerpsOrderModalProps) => {
+  const highPricePercentage = Number(process.env.REACT_APP_FUTURES_HIGH_PRICE_PERCENTAGE || "60");
+  const newestItemPrice = marketPrice !== undefined ? Number(marketPrice) / PAYMENT_TOKEN_SCALE_NUM : null;
   const { updateOrdersAsync } = useUpdatePerpsOrders();
   const queryClient = useQueryClient();
 
@@ -108,6 +112,16 @@ export const ModifyPerpsOrderModal = ({
     if (!hasChanges) {
       await showAlert("Please change order terms");
       return false;
+    }
+    if (newestItemPrice && isFatFingerPrice(form.currentPrice, newestItemPrice, highPricePercentage)) {
+      const confirmed = await showConfirm({
+        title: "Price Warning",
+        message: fatFingerConfirmMessage(form.currentPrice, newestItemPrice),
+        confirmText: "Proceed",
+      });
+      if (!confirmed) {
+        return false;
+      }
     }
     return true;
   };
