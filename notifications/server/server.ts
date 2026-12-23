@@ -26,8 +26,6 @@ export function createServer(db: Db, bot: Bot<ConversationFlavor<Context>>) {
     async (req, res) => {
       const { walletAddress, collateralBalance, minBalance } = req.body;
       const normalizedWalletAddress = walletAddress.toLowerCase();
-      const allrecords = await db.query.usersTable.findMany();
-      console.log(allrecords);
       const user = await db.query.usersTable.findFirst({
         where: eq(usersTable.walletAddress, normalizedWalletAddress),
         columns: {

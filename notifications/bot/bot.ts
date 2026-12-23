@@ -10,12 +10,7 @@ export function createBot(db: Db, botToken: string) {
   bot.use(collectWalletAddress(db));
 
   bot.command("start", async (ctx) => {
-    ctx.reply("Welcome to the Lumerin Futures Bot!");
-
-    ctx.reply(
-      "I will send you notifications when your margin balance is low, to avoid liquidation"
-    );
-    await ctx.conversation.enter("collectWalletAddress");
+    await ctx.reply("Wallet alerts are not available.");
   });
 
   return bot;
