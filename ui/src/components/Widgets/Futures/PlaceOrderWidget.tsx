@@ -14,6 +14,7 @@ import { PrimaryButton, SecondaryButton } from "../../Forms/FormButtons/Buttons.
 import { PlaceOrderForm, type OrderOffsetPlan } from "../../Forms/PlaceOrderForm";
 import { PERCENT_MARKS, StyledSlider } from "../../Forms/Shared/StyledSlider";
 import { percentForQuantity, quantityAtPercent, snapQuantityDown } from "../../../lib/sliderSnap";
+import { isFatFingerPrice } from "../../../lib/fatFingerPrice";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { GetResponse } from "../../../gateway/interfaces";
 import type { FuturesContractSpecs } from "../../../hooks/data/useFuturesContractSpecs";
@@ -241,8 +242,7 @@ export const PlaceOrderWidget = ({
   } | null>(null);
 
   // Get high price percentage from environment variable (default 60 for 160%)
-  const highPricePercentage = Number(process.env.REACT_APP_FUTURES_HIGH_PRICE_PERCENTAGE || "60");
-  const maxPriceMultiplier = 1 + highPricePercentage / 100; // Convert percentage to multiplier
+  const highPricePercentage = Number(process.env.REACT_APP_FUTURES_HIGH_PRICE_PERCENTAGE || "60"); // Convert percentage to multiplier
 
   // Set default price from newest hashprice when data loads (if no external price set)
   useEffect(() => {
@@ -1066,6 +1066,8 @@ export const PlaceOrderWidget = ({
       return;
     }
 
+    if (promptFatFingerIfNeeded(currentPrice, numericAmount, quantity)) return;
+
     openOrderForm(currentPrice, numericAmount, quantity); // Positive quantity for Buy
   };
 
@@ -1098,6 +1100,8 @@ export const PlaceOrderWidget = ({
       });
       return;
     }
+
+    if (promptFatFingerIfNeeded(currentPrice, numericAmount, -quantity)) return;
 
     openOrderForm(currentPrice, numericAmount, -quantity); // Negative quantity for Sell
   };
@@ -1139,19 +1143,7 @@ export const PlaceOrderWidget = ({
       return;
     }
 
-    // Check if price exceeds configured percentage of market price (limit orders only)
-    if (orderType === "limit") {
-      const maxAllowedPrice = newestItemPrice * maxPriceMultiplier;
-      if (currentPrice > maxAllowedPrice) {
-        setPendingOrder({
-          price: currentPrice,
-          amount: numericAmount,
-          quantity: quantity, // Positive for Buy
-        });
-        setShowHighPriceModal(true);
-        return;
-      }
-    }
+    if (promptFatFingerIfNeeded(currentPrice, numericAmount, quantity)) return;
 
     openOrderForm(currentPrice, numericAmount, quantity); // Positive quantity for Buy
   };
@@ -1193,23 +1185,22 @@ export const PlaceOrderWidget = ({
       return;
     }
 
-    // Check if price exceeds configured percentage of market price (limit orders only)
-    if (orderType === "limit") {
-      const maxAllowedPrice = newestItemPrice * maxPriceMultiplier;
-      if (currentPrice > maxAllowedPrice) {
-        setPendingOrder({
-          price: currentPrice,
-          amount: numericAmount,
-          quantity: -quantity, // Negative for Sell
-        });
-        setShowHighPriceModal(true);
-        return;
-      }
-    }
+    if (promptFatFingerIfNeeded(currentPrice, numericAmount, -quantity)) return;
 
     openOrderForm(currentPrice, numericAmount, -quantity); // Negative quantity for Sell
   };
 
+  const promptFatFingerIfNeeded = (currentPrice: number, numericAmount: number, quantity: number) => {
+    if (orderType !== "limit" || newestItemPrice == null) return false;
+    if (!isFatFingerPrice(currentPrice, newestItemPrice, highPricePercentage)) return false;
+    setPendingOrder({
+      price: currentPrice,
+      amount: numericAmount,
+      quantity,
+    });
+    setShowHighPriceModal(true);
+    return true;
+  };
 
   const openOrderForm = (orderPrice: number, orderAmount: number, quantity: number) => {
     setPendingOrder({
@@ -1777,6 +1768,7 @@ const HighPriceConfirmationModal = ({
 
   const percentageOver = ((pendingOrder.price / newestItemPrice) * 100).toFixed(1);
   const isBuy = pendingOrder.quantity > 0;
+  const isAboveMarket = pendingOrder.price > newestItemPrice;
 
   // Expected hashrate = order quantity × on-chain contract size (hashes/s·day),
   // formatted as PH/s. One unit settles the value of `contractSizeHpsDay`.
@@ -1791,12 +1783,14 @@ const HighPriceConfirmationModal = ({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-white mb-6">High Price Warning</h2>
+      <h2 className="text-2xl font-semibold text-white mb-6">Price Warning</h2>
 
       <div className="bg-yellow-900/20 border border-yellow-500/30 rounded-lg p-4">
         <div className="flex items-center mb-3">
           <span className="text-yellow-400 text-2xl mr-3">⚠️</span>
-          <h3 className="text-lg font-semibold text-yellow-400">Price Exceeds Market</h3>
+          <h3 className="text-lg font-semibold text-yellow-400">
+            {isAboveMarket ? "Price Exceeds Market" : "Price Is Far Below Market"}
+          </h3>
         </div>
 
         <div className="space-y-3 text-sm">
@@ -1841,8 +1835,8 @@ const HighPriceConfirmationModal = ({
 
       <div className="bg-red-900/20 border border-red-500/30 rounded-lg p-4">
         <p className="text-red-300 text-sm">
-          <strong>Warning:</strong> This price is significantly above the current market rate. You may experience
-          difficulty finding a counterparty or may face higher slippage.
+          <strong>Warning:</strong> This price is significantly {isAboveMarket ? "above" : "below"} the current
+          market rate. You may experience difficulty finding a counterparty or may face higher slippage.
         </p>
       </div>
 
