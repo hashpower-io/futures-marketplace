@@ -337,8 +337,8 @@ const FuturesTradesTable = ({
       <Table>
         <thead>
           <tr>
-            <th>Time</th>
             <th>Contract Expiration</th>
+            <th>Time</th>
             <th>Side</th>
             <ColumnHeader hint="tradePrice">Price (USDC)</ColumnHeader>
             <ColumnHeader hint="quantity">Quantity</ColumnHeader>
@@ -361,10 +361,10 @@ const FuturesTradesTable = ({
                 style={trade.isLiquidation ? { backgroundColor: LIQUIDATION_ROW_BG } : undefined}
               >
                 <td>
-                  <DateTimeCell timestamp={trade.timestamp} />
+                  <DateTimeCell timestamp={trade.expirationAt} />
                 </td>
                 <td>
-                  <DateTimeCell timestamp={trade.expirationAt} />
+                  <DateTimeCell timestamp={trade.timestamp} />
                 </td>
                 <td>
                   <SideCell>
